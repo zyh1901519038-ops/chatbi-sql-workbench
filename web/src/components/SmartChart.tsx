@@ -9,14 +9,14 @@ interface SmartChartProps {
 }
 
 const CHART_PALETTE = [
-  "#6366f1", // indigo
-  "#10b981", // emerald
-  "#06b6d4", // cyan
-  "#f59e0b", // amber
-  "#ec4899", // pink
-  "#8b5cf6", // violet
-  "#14b8a6", // teal
-  "#f97316", // orange
+  "#5e6ad2", // linear indigo
+  "#0d9488", // enterprise teal
+  "#3b82f6", // slate blue
+  "#d97706", // muted amber
+  "#e11d48", // muted rose
+  "#64748b", // cool slate
+  "#0284c7", // steel sky
+  "#7c3aed", // muted violet
 ];
 
 function toNumber(val: unknown): number {
@@ -66,20 +66,22 @@ function KpiView({ spec, result }: SmartChartProps) {
         return (
           <div
             key={key}
-            className="wb-card-elevated relative overflow-hidden p-5"
+            className="wb-card-elevated p-5"
           >
-            <div
-              className="absolute inset-x-0 top-0 h-1"
-              style={{ backgroundColor: accent }}
-            />
-            <p className="font-mono text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              {key}
-            </p>
-            <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-[var(--text-primary)]">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: accent }}
+              />
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                {key}
+              </p>
+            </div>
+            <p className="mt-2.5 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[var(--text-primary)]">
               {formatted}
             </p>
             {spec.x_key && row[spec.x_key] !== undefined && (
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
+              <p className="mt-1.5 font-mono text-[11px] text-[var(--text-muted)]">
                 {spec.x_key}: {String(row[spec.x_key])}
               </p>
             )}

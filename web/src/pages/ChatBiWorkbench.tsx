@@ -521,16 +521,16 @@ export function ChatBiWorkbench({ byokPayload, onOpenByok }: ChatBiWorkbenchProp
           {session.answer && (
             <section
               data-testid="chatbi-answer-card"
-              className="wb-card border-l-4 border-l-[var(--accent)] p-4 sm:p-5"
+              className="wb-card overflow-hidden"
             >
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-                <Sparkles className="h-4 w-4" />
+              <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                 业务洞察结论
                 {session.streaming && (
-                  <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[var(--accent)] animate-pulse" />
+                  <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
                 )}
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
+              <p className="whitespace-pre-wrap px-4 py-4 text-sm leading-relaxed text-[var(--text-primary)] sm:px-5">
                 {session.answer}
               </p>
             </section>

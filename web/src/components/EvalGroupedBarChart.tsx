@@ -5,9 +5,9 @@ interface EvalGroupedBarChartProps {
 }
 
 const STRATEGY_COLORS: Record<EvalStrategy, { color: string; label: string }> = {
-  naive: { color: "#94a3b8", label: "Naive (Baseline)" },
-  pruned: { color: "#06b6d4", label: "Schema Pruned" },
-  full: { color: "#6366f1", label: "Full (Pruned + Guard + Self-Correction)" },
+  naive: { color: "#71717a", label: "Naive (Baseline)" },
+  pruned: { color: "#0d9488", label: "Schema Pruned" },
+  full: { color: "#5e6ad2", label: "Full (Pruned + Guard + Self-Correction)" },
 };
 
 const METRIC_GROUPS: Array<{
