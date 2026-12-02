@@ -45,6 +45,14 @@ export function CorrectionTimeline({ attempts }: CorrectionTimelineProps) {
   if (attempts.length === 0) return null;
 
   const hasCorrection = attempts.length > 1;
+  const lastStatus = attempts[attempts.length - 1]?.status;
+  const summaryNote = hasCorrection
+    ? " · 已触发自动反思与 SQL 修复闭环"
+    : lastStatus === "guard_blocked"
+      ? " · 安全护栏已拦截高危请求"
+      : lastStatus === "success"
+        ? " · 首次生成即通过验证"
+        : " · SQL 校验或执行未通过";
 
   return (
     <section
@@ -62,8 +70,7 @@ export function CorrectionTimeline({ attempts }: CorrectionTimelineProps) {
               Self-Correction 执行与纠错链路
             </h3>
             <p className="text-[11px] text-[var(--text-muted)]">
-              共 {attempts.length} 次尝试
-              {hasCorrection ? " · 已触发自动反思与 SQL 修复闭环" : " · 首次生成即通过验证"}
+              共 {attempts.length} 次尝试{summaryNote}
             </p>
           </div>
         </div>

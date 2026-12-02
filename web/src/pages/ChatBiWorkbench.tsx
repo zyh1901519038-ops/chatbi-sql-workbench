@@ -45,7 +45,7 @@ const PRESET_QUESTIONS: PresetQuestion[] = [
   {
     id: "gmv-trend",
     label: "GMV 月度趋势",
-    question: "统计 2024 到 2025 年每月已完结订单的 GMV 和订单数量月度趋势",
+    question: "统计 2025 年每月已完结订单的 GMV 和订单数量月度趋势",
   },
   {
     id: "category-repurchase",
@@ -358,7 +358,7 @@ export function ChatBiWorkbench({ byokPayload, onOpenByok }: ChatBiWorkbenchProp
               data-testid="chatbi-question-input"
               value={questionInput}
               onChange={(e) => setQuestionInput(e.target.value)}
-              placeholder="输入业务分析问题，例如：2024-2025年每月GMV和订单量趋势如何？"
+              placeholder="输入业务分析问题，例如：2025年每月GMV和订单量趋势如何？"
               className="wb-input w-full rounded-xl px-4 py-3 text-sm"
             />
           </div>

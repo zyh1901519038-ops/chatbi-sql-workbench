@@ -6,6 +6,20 @@ ChatBI 是一个面向业务分析的 Text-to-SQL 工作台。它内置 8 张 SQ
 - **Schema / SQL Sandbox** 展示表结构与外键。只读 SQL 通过 sqlglot AST 校验与 SQLite 只读执行器运行，最多返回 200 行。
 - **Eval** 对比三种策略在聚合、多表关联、时间序列、窗口与漏斗、安全拒绝这五类题目上的表现。可下载 Markdown 或单文件 HTML 报告。
 
+## 界面预览
+
+### 1. ChatBI 智能问数工作台（Schema 剪枝 · AST 护栏 · 原生 SVG 图表）
+
+![ChatBI 智能问数工作台](docs/screenshots/01-chatbi-analytics.png)
+
+### 2. Schema 浏览器 & SQL AST 安全沙箱演练场
+
+![Schema 浏览器与 SQL 安全沙箱](docs/screenshots/02-schema-sandbox.png)
+
+### 3. Eval 25×3 多策略评测对比看板
+
+![Eval 多策略评测对比看板](docs/screenshots/03-eval-dashboard.png)
+
 ## 本地启动
 
 环境需要 Python 3.12、uv 和 Node.js 22。先构建前端，再从 `backend` 启动 FastAPI。首次启动会初始化 SQLite，后续启动复用数据。
