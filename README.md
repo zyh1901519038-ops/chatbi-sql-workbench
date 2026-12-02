@@ -1,5 +1,11 @@
 ﻿# ChatBI SQL Workbench
 
+[![CI](https://github.com/zyh1901519038-ops/chatbi-sql-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/zyh1901519038-ops/chatbi-sql-workbench/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render_Online-46E3B7?logo=render&logoColor=white)](https://chatbi-sql-workbench.onrender.com)
+
+> **公网在线体验（免登录、免填 API Key）**：👉 **[https://chatbi-sql-workbench.onrender.com](https://chatbi-sql-workbench.onrender.com)**
+> *(内置 8 表 10,496 行电商/SaaS 业务库，支持一键体验 POST SSE 问数、Schema 剪枝、sqlglot AST 注入拦截、原生 SVG 图表与 25 题 Eval 看板；免费托管实例休眠后首次打开约需 30 秒唤醒。)*
+
 ChatBI 是一个面向业务分析的 Text-to-SQL 工作台。它内置 8 张 SQLite 业务表和 10,496 行确定性演示数据，涵盖订单、用户、商品、营销、订阅和客服。
 
 - **ChatBI** 将自然语言转换成 SQLite 查询，用 POST SSE 显示 Schema 剪枝、SQL 校验、重试和执行结果，并生成图表。
