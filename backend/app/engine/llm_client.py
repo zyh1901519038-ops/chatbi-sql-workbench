@@ -255,7 +255,7 @@ _SPECIFIC_RULES: tuple[tuple[str, str], ...] = (
         + _USER_ORDERS
         + " WHERE o.status = 'completed'"
         " GROUP BY u.user_id, u.name HAVING COUNT(*) >= 2"
-        " ORDER BY order_count DESC, total_spend DESC",
+        " ORDER BY order_count DESC, total_spend DESC, u.user_id LIMIT {limit}",
     ),
     (
         rf"(?=.*(?:{_MONTH_TERM}))(?=.*(?:roi|回报率))(?=.*(?:allocation|均摊|分摊))",
@@ -441,6 +441,7 @@ class LlmClient:
                 sql = sql.replace(" FROM orders WHERE ", f" FROM orders WHERE {predicate} AND ")
             if sql.endswith(" LIMIT 10"):
                 sql = sql.removesuffix("10") + str(limit)
+            sql = sql.replace(" LIMIT {limit}", f" LIMIT {limit}" if top else "")
             if _CATEGORY in sql and request.strategy == "naive":
                 # The baseline cannot resolve the unlabeled category name in this join.
                 sql = sql.replace("c.name", "name")

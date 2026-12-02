@@ -34,7 +34,7 @@ export class ApiError extends Error {
   }
 }
 
-async function parseJsonOrThrow<T>(response: Response): Promise<T> {
+async function requireOk(response: Response): Promise<void> {
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
     try {
@@ -54,6 +54,10 @@ async function parseJsonOrThrow<T>(response: Response): Promise<T> {
     }
     throw new ApiError(response.status, detail);
   }
+}
+
+async function parseJsonOrThrow<T>(response: Response): Promise<T> {
+  await requireOk(response);
   return (await response.json()) as T;
 }
 
@@ -117,6 +121,12 @@ export async function fetchEvalRunDetail(
 ): Promise<EvalRunDetail> {
   const res = await fetch(`/api/eval/runs/${encodeURIComponent(runId)}`, { signal });
   return parseJsonOrThrow<EvalRunDetail>(res);
+}
+
+export async function fetchEvalReport(runId: string, format: "markdown" | "html"): Promise<string> {
+  const res = await fetch(`/api/eval/runs/${encodeURIComponent(runId)}/report?format=${format}`);
+  await requireOk(res);
+  return res.text();
 }
 
 export async function startEvalRun(

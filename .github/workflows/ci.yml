@@ -1,0 +1,37 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.18"
+      - name: Verify frontend
+        working-directory: web
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run test
+          npm run build
+      - name: Verify backend
+        working-directory: backend
+        run: |
+          uv sync --locked --python 3.12 --dev
+          uv run ruff check app tests
+          uv run pytest -v

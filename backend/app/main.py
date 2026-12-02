@@ -13,6 +13,8 @@ from app.api import routes_eval, routes_health, routes_query, routes_schema
 from app.api.routes_eval import EvalRunnerProtocol, create_eval_runner
 from app.config import Settings
 from app.db.base import DatabaseProtocol, SqlGuardProtocol
+from app.db.database import SQLiteDatabase
+from app.db.sql_guard import SqlGuard
 from app.engine.base import TextToSqlEngineProtocol
 from app.engine.llm_client import LlmClient
 from app.engine.pipeline import TextToSqlEngine
@@ -48,25 +50,10 @@ class RateLimiter:
         return True
 
 
-def _default_database() -> DatabaseProtocol | None:
-    try:
-        from app.db.database import SQLiteDatabase
-    except ModuleNotFoundError as exc:
-        if exc.name in {"app.db.database", "app.db.seed"}:
-            return None
-        raise
-    path = Path(os.getenv("CHATBI_DB_PATH", ROOT / "backend" / "data" / "chatbi.db"))
+def _default_database() -> DatabaseProtocol:
+    path = os.getenv("DATABASE_PATH") or os.getenv("CHATBI_DB_PATH")
+    path = path or ROOT / "backend" / "data" / "chatbi.db"
     return SQLiteDatabase(path)
-
-
-def _default_guard() -> SqlGuardProtocol | None:
-    try:
-        from app.db.sql_guard import SqlGuard
-    except ModuleNotFoundError as exc:
-        if exc.name == "app.db.sql_guard":
-            return None
-        raise
-    return SqlGuard()
 
 
 def create_app(
@@ -81,12 +68,12 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     database = database if database is not None else _default_database()
-    guard = guard if guard is not None else _default_guard()
+    guard = guard if guard is not None else SqlGuard()
     llm = llm if llm is not None else LlmClient(settings)
-    if engine is None and database is not None and guard is not None:
+    if engine is None:
         engine = TextToSqlEngine(database, guard, llm)
 
-    if eval_runner is None and engine is not None and database is not None:
+    if eval_runner is None:
         eval_runner = create_eval_runner(engine, database)
 
     api = FastAPI(title="ChatBI SQL Workbench", version="0.1.0")

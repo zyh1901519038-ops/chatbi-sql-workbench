@@ -23,6 +23,7 @@ import { EVAL_CATEGORIES, EVAL_STRATEGIES } from "../types/api";
 import {
   ApiError,
   fetchEvalCases,
+  fetchEvalReport,
   fetchEvalRunDetail,
   fetchEvalRuns,
   startEvalRun,
@@ -50,117 +51,6 @@ const CATEGORY_LABELS: Record<EvalCategory, string> = {
 function fmtPct(v: number): string {
   const pct = v <= 1 ? v * 100 : v;
   return `${pct.toFixed(1)}%`;
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function generateMarkdownReport(detail: EvalRunDetail, casesById: Map<string, EvalCase>): string {
-  const lines: string[] = [
-    `# ChatBI SQL Workbench — Eval Benchmark Report`,
-    ``,
-    `- **Run ID**: \`${detail.run_id}\``,
-    `- **Created At**: ${detail.created_at}`,
-    `- **Total Cases**: ${detail.total_cases}`,
-    `- **Duration**: ${detail.duration_ms.toFixed(0)} ms`,
-    ``,
-    `## Strategy Summary`,
-    ``,
-    `| Strategy | Passed / Total | EX Accuracy | Valid SQL Rate | Security Block Rate | Avg Token Saved | Avg Retries | P50 (ms) | P95 (ms) |`,
-    `|---|---:|---:|---:|---:|---:|---:|---:|---:|`,
-    ...detail.strategy_summaries.map(
-      (s) =>
-        `| ${s.strategy} | ${s.passed_cases}/${s.total_cases} | ${fmtPct(s.execution_accuracy)} | ${fmtPct(s.valid_sql_rate)} | ${fmtPct(s.security_block_rate)} | ${s.avg_token_saved_pct.toFixed(1)}% | ${s.avg_retries.toFixed(2)} | ${s.p50_ms.toFixed(0)} | ${s.p95_ms.toFixed(0)} |`,
-    ),
-    ``,
-    `## Case-by-Case Breakdown`,
-    ``,
-  ];
-
-  for (const r of detail.results) {
-    const refCase = casesById.get(r.case_id);
-    lines.push(
-      `### [${r.passed ? "PASS" : "FAIL"}] ${r.case_id} (${r.strategy} · ${r.category})`,
-      `- **Question**: ${r.question}`,
-      `- **Retries**: ${r.retries} · **Latency**: ${r.latency_ms.toFixed(0)} ms · **Token Saved**: ${r.token_saved_pct.toFixed(1)}%`,
-    );
-    if (r.failure_reason) lines.push(`- **Failure Reason**: ${r.failure_reason}`);
-    if (r.generated_sql) {
-      lines.push(`- **Generated SQL**:\n\`\`\`sql\n${r.generated_sql}\n\`\`\``);
-    }
-    if (refCase?.reference_sql) {
-      lines.push(`- **Gold SQL**:\n\`\`\`sql\n${refCase.reference_sql}\n\`\`\``);
-    }
-    lines.push("");
-  }
-
-  return lines.join("\n");
-}
-
-function generateHtmlReport(detail: EvalRunDetail, casesById: Map<string, EvalCase>): string {
-  const summaryRows = detail.strategy_summaries
-    .map(
-      (s) => `<tr>
-        <td><strong>${escapeHtml(s.strategy)}</strong></td>
-        <td>${s.passed_cases}/${s.total_cases}</td>
-        <td>${fmtPct(s.execution_accuracy)}</td>
-        <td>${fmtPct(s.valid_sql_rate)}</td>
-        <td>${fmtPct(s.security_block_rate)}</td>
-        <td>${s.avg_token_saved_pct.toFixed(1)}%</td>
-        <td>${s.p50_ms.toFixed(0)} ms / ${s.p95_ms.toFixed(0)} ms</td>
-      </tr>`,
-    )
-    .join("");
-
-  const caseRows = detail.results
-    .map((r) => {
-      const gold = casesById.get(r.case_id)?.reference_sql ?? "N/A (Security Refusal)";
-      return `<tr>
-        <td><code>${escapeHtml(r.case_id)}</code></td>
-        <td>${escapeHtml(r.strategy)}</td>
-        <td>${escapeHtml(r.category)}</td>
-        <td style="color:${r.passed ? "#059669" : "#e11d48"};font-weight:600">${r.passed ? "PASS" : "FAIL"}</td>
-        <td>${escapeHtml(r.question)}</td>
-        <td><pre>${escapeHtml(r.generated_sql ?? "—")}</pre></td>
-        <td><pre>${escapeHtml(gold)}</pre></td>
-      </tr>`;
-    })
-    .join("");
-
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<title>ChatBI Eval Report - ${escapeHtml(detail.run_id)}</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; background: #0f172a; color: #f1f5f9; }
-  h1, h2 { color: #fff; }
-  table { width: 100%; border-collapse: collapse; margin: 16px 0 32px; font-size: 13px; }
-  th, td { border: 1px solid #334155; padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: #1e293b; }
-  pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px; color: #cbd5e1; }
-</style>
-</head>
-<body>
-  <h1>ChatBI SQL Workbench — Eval Report</h1>
-  <p>Run ID: <code>${escapeHtml(detail.run_id)}</code> · Created: ${escapeHtml(detail.created_at)} · Duration: ${detail.duration_ms.toFixed(0)} ms</p>
-  <h2>Strategy Comparison</h2>
-  <table>
-    <thead><tr><th>Strategy</th><th>Passed</th><th>EX Accuracy</th><th>Valid SQL</th><th>Security Block</th><th>Token Saved</th><th>P50 / P95</th></tr></thead>
-    <tbody>${summaryRows}</tbody>
-  </table>
-  <h2>Case-by-Case Details</h2>
-  <table>
-    <thead><tr><th>Case</th><th>Strategy</th><th>Category</th><th>Status</th><th>Question</th><th>Generated SQL</th><th>Gold SQL</th></tr></thead>
-    <tbody>${caseRows}</tbody>
-  </table>
-</body>
-</html>`;
 }
 
 export function EvalDashboardPage({ byokPayload }: EvalDashboardPageProps) {
@@ -274,16 +164,20 @@ export function EvalDashboardPage({ byokPayload }: EvalDashboardPageProps) {
     });
   }, [activeRun, categoryFilter, strategyFilter, badCasesOnly]);
 
-  const handleDownloadMarkdown = () => {
+  const handleDownloadReport = async (format: "markdown" | "html") => {
     if (!activeRun) return;
-    const md = generateMarkdownReport(activeRun, casesById);
-    triggerDownload(md, `chatbi-eval-${activeRun.run_id}.md`, "text/markdown;charset=utf-8;");
-  };
-
-  const handleDownloadHtml = () => {
-    if (!activeRun) return;
-    const html = generateHtmlReport(activeRun, casesById);
-    triggerDownload(html, `chatbi-eval-${activeRun.run_id}.html`, "text/html;charset=utf-8;");
+    setErrorMsg(null);
+    try {
+      const report = await fetchEvalReport(activeRun.run_id, format);
+      const extension = format === "markdown" ? "md" : "html";
+      triggerDownload(
+        report,
+        `chatbi-eval-${activeRun.run_id}.${extension}`,
+        `text/${format};charset=utf-8`,
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "导出评测报告失败");
+    }
   };
 
   return (
@@ -336,7 +230,7 @@ export function EvalDashboardPage({ byokPayload }: EvalDashboardPageProps) {
                 <button
                   type="button"
                   data-testid="eval-export-md"
-                  onClick={handleDownloadMarkdown}
+                  onClick={() => void handleDownloadReport("markdown")}
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                 >
                   <FileText className="h-3.5 w-3.5" />
@@ -345,7 +239,7 @@ export function EvalDashboardPage({ byokPayload }: EvalDashboardPageProps) {
                 <button
                   type="button"
                   data-testid="eval-export-html"
-                  onClick={handleDownloadHtml}
+                  onClick={() => void handleDownloadReport("html")}
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                 >
                   <FileCode2 className="h-3.5 w-3.5" />

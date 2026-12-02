@@ -539,8 +539,9 @@ EVAL_CASES: tuple[EvalCaseSpec, ...] = (
         case_id="wf-03",
         category="window_funnel",
         question=(
-            "Which customers placed at least two completed orders? Show the customer, "
-            "completed order count, and total spend."
+            "Show the top 50 customers with at least two completed orders. Include the "
+            "customer, completed order count, and total spend. Rank by order count "
+            "descending, then total spend descending, then customer ID ascending."
         ),
         expected_tables=("orders", "users"),
         gold_sql="""
@@ -553,7 +554,8 @@ EVAL_CASES: tuple[EvalCaseSpec, ...] = (
             WHERE o.status = 'completed'
             GROUP BY u.user_id, u.name
             HAVING COUNT(o.order_id) >= 2
-            ORDER BY order_count DESC, total_spend DESC
+            ORDER BY order_count DESC, total_spend DESC, u.user_id
+            LIMIT 50
         """,
         difficulty="medium",
         description="Repeat-purchase cohort with HAVING.",

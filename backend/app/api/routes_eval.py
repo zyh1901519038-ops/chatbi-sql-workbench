@@ -1,13 +1,16 @@
-"""Evaluation endpoints with a clean unavailable state before runner integration."""
+"""Evaluation endpoints and request-scoped engine credentials."""
 
 from collections.abc import AsyncIterator
 from typing import Literal, Protocol
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from app.db.base import DatabaseProtocol
 from app.engine.base import TextToSqlEngineProtocol
+from app.eval.dataset import get_eval_cases
+from app.eval.report import render_html, render_markdown
+from app.eval.runner import EvalRunner, EvalRunStore
 from app.schemas import (
     EvalCase,
     EvalRunDetail,
@@ -65,17 +68,13 @@ def get_run(run_id: str, request: Request) -> EvalRunDetail:
 def get_report(
     run_id: str,
     request: Request,
-    format: Literal["json", "markdown"] = "json",
-) -> EvalRunDetail | PlainTextResponse:
+    format: Literal["json", "markdown", "html"] = "json",
+) -> EvalRunDetail | PlainTextResponse | HTMLResponse:
     detail = get_run(run_id, request)
     if format == "json":
         return detail
-    try:
-        from app.eval.report import render_markdown
-    except ModuleNotFoundError as exc:
-        if exc.name in {"app.eval", "app.eval.report"}:
-            raise HTTPException(503, "Evaluation report renderer unavailable") from None
-        raise
+    if format == "html":
+        return HTMLResponse(render_html(detail))
     return PlainTextResponse(render_markdown(detail), media_type="text/markdown")
 
 
@@ -110,15 +109,7 @@ class _RequestEngine:
 def create_eval_runner(
     engine: TextToSqlEngineProtocol,
     database: DatabaseProtocol,
-) -> EvalRunnerProtocol | None:
-    try:
-        from app.eval.dataset import get_eval_cases
-        from app.eval.runner import EvalRunner, EvalRunStore
-    except ModuleNotFoundError as exc:
-        if exc.name in {"app.eval", "app.eval.dataset", "app.eval.runner"}:
-            return None
-        raise
-
+) -> EvalRunnerProtocol:
     store = EvalRunStore()
 
     class IntegratedEvalRunner:

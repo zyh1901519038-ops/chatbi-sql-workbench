@@ -6,21 +6,27 @@ Run from the ``backend/`` directory::
     python -m app.eval.cli --strategies full --categories aggregation time_series
     python -m app.eval.cli --sqlite eval_runs.sqlite --json
 
-The default command runs the full 3-strategy x 25-case matrix against the
-explicitly labelled offline fixtures and writes Markdown + self-contained HTML
-reports. Injecting Package A/B's real engine is a code-level integration done in
-Phase 2; the CLI is intentionally dependency-free.
+The default command runs the production pipeline with an offline SQL generator
+and exports Markdown and self-contained HTML reports.
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import sys
 from collections.abc import Sequence
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from app.config import Settings
+from app.db.database import SQLiteDatabase
+from app.db.sql_guard import SqlGuard
+from app.engine.llm_client import LlmClient
+from app.engine.pipeline import TextToSqlEngine
 from app.eval.dataset import EVAL_CASES, get_cases
 from app.eval.report import write_reports
-from app.eval.runner import EvalRunStore, run_offline_eval
+from app.eval.runner import EvalRunner, EvalRunStore, run_offline_eval
 from app.schemas import EVAL_CATEGORIES, EVAL_STRATEGIES
 
 __all__ = ["build_parser", "main"]
@@ -31,8 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m app.eval.cli",
         description=(
-            "Run the ChatBI 3-strategy x 25-case eval matrix on the offline "
-            "self-test fixtures and export Markdown/HTML reports."
+            "Run the ChatBI 3-strategy x 25-case eval matrix offline "
+            "and export Markdown/HTML reports."
         ),
     )
     parser.add_argument(
@@ -83,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print the full EvalRunDetail JSON to stdout.",
     )
     parser.add_argument(
+        "--fixtures",
+        action="store_true",
+        help="Use the small evaluation self-test fixtures instead of the production pipeline.",
+    )
+    parser.add_argument(
         "--list-cases",
         action="store_true",
         help="Print the golden dataset and exit without running.",
@@ -111,12 +122,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     store = EvalRunStore(args.sqlite) if args.sqlite else None
     try:
-        detail = run_offline_eval(
+        options = dict(
             strategies=args.strategies,
             categories=args.categories,
             max_retries=args.max_retries,
-            store=store,
         )
+        if args.fixtures:
+            detail = run_offline_eval(**options, store=store)
+        else:
+            with TemporaryDirectory(prefix="chatbi-eval-") as folder:
+                database = SQLiteDatabase(Path(folder) / "chatbi.db")
+                engine = TextToSqlEngine(database, SqlGuard(), LlmClient(Settings()))
+                detail = asyncio.run(EvalRunner(engine, database, store=store).run(**options))
     finally:
         if store is not None:
             store.close()
@@ -142,7 +159,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"EX={summary.execution_accuracy * 100:5.1f}% "
                 f"({summary.passed_cases}/{summary.total_cases})  "
                 f"valid_sql={summary.valid_sql_rate * 100:5.1f}%  "
+                f"security_block={summary.security_block_rate * 100:5.1f}%  "
                 f"token_saved={summary.avg_token_saved_pct:5.1f}%  "
+                f"retries={summary.avg_retries:.2f}  "
                 f"p95={summary.p95_ms:6.1f} ms"
             )
         print("Reports written:")

@@ -13,6 +13,9 @@ build/
 *.db
 *.db-wal
 *.db-shm
+*.sqlite
+*.sqlite-*
+backend/eval_reports/
 
 # Environment & secrets
 .env
