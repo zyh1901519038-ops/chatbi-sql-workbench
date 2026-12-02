@@ -1,3 +1,171 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root,
+[data-theme="dark"] {
+  --bg-app: #09090b;
+  --bg-surface: #111114;
+  --bg-surface-elevated: #17171b;
+  --bg-subtle: #1f1f24;
+  --bg-code: #0c0c0f;
+  --bg-input: #0e0e11;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #5e6ad2;
+  --accent-hover: #6e7ae2;
+  --accent-soft: rgba(94, 106, 210, 0.14);
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.12);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.12);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.12);
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset;
+  --sql-kw: #8b95f6;
+  --sql-fn: #38bdf8;
+  --sql-str: #34d399;
+  --sql-num: #fbbf24;
+  --sql-comment: #64748b;
+  --sql-op: #d4d4d8;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-app: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f4f4f5;
+  --bg-subtle: #ececef;
+  --bg-code: #f8f9fa;
+  --bg-input: #ffffff;
+  --border-subtle: rgba(9, 9, 11, 0.08);
+  --border-strong: rgba(9, 9, 11, 0.15);
+  --text-primary: #09090b;
+  --text-secondary: #3f3f46;
+  --text-muted: #71717a;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.1);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+  --chart-grid: rgba(9, 9, 11, 0.07);
+  --card-shadow: 0 1px 2px 0 rgba(9, 9, 11, 0.04);
+  --sql-kw: #4f46e5;
+  --sql-fn: #0369a1;
+  --sql-str: #047857;
+  --sql-num: #b45309;
+  --sql-comment: #9ca3af;
+  --sql-op: #52525b;
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family:
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "PingFang SC",
+      "Microsoft YaHei",
+      sans-serif;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+}
+
+.wb-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.625rem;
+  box-shadow: var(--card-shadow);
+}
+
+.wb-card-elevated {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+}
+
+.wb-input {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.wb-input::placeholder {
+  color: var(--text-muted);
+}
+
+.wb-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.sql-kw {
+  color: var(--sql-kw);
+  font-weight: 600;
+}
+
+.sql-fn {
+  color: var(--sql-fn);
+}
+
+.sql-str {
+  color: var(--sql-str);
+}
+
+.sql-num {
+  color: var(--sql-num);
+}
+
+.sql-comment {
+  color: var(--sql-comment);
+  font-style: italic;
+}
+
+.sql-op {
+  color: var(--sql-op);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle enterprise scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
